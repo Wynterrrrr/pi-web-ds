@@ -2738,7 +2738,10 @@ export function SessionSidebar({ selectedSessionId, onSelectSession, onSelectSid
             ? t(newSessionCwdGone ? "sidebar.newSessionFolderGone" : "sidebar.newSessionTitle", { path: newSessionCwd })
             : t("sidebar.selectProject")}
         >
-          <PlusIcon size={12} />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <path d="M21 12a8 8 0 0 1-8 8H5.5a2 2 0 0 1-1.4-3.4A8 8 0 1 1 21 12Z" />
+            <path d="M12 8.5v7M8.5 12h7" />
+          </svg>
           <span className="sidebar-new-label">{t("sidebar.new")}</span>
         </button>
         <button

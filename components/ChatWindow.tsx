@@ -2,7 +2,6 @@
 import type { Translate } from "@/lib/i18n/types";
 import { registerAbortHandler } from "@/hooks/useKeyboardShortcuts";
 import { isHiddenRelation, SIDE_BOUNDARY_MESSAGE_TYPE } from "@/lib/session-family";
-import Image from "next/image";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   AgentMessage,
@@ -41,6 +40,7 @@ import type { DroppedItem } from "@/lib/file-upload-client";
 import { attachFilesToChat, dropIntoChat, type ChatDropTarget } from "@/lib/chat-drop";
 import type { SessionReferenceTarget } from "@/lib/session-reference-target";
 import { MessageView } from "./MessageView";
+import { DeepSeekBrandIcon } from "./DeepSeekBrandIcon";
 import { MarkdownBody } from "./MarkdownBody";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-images";
@@ -261,26 +261,16 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
   const cacheMissText = cacheMisses && !(expanded || reveal) ? cacheMissSummaryText(t, cacheMisses) : undefined;
 
   return (
-    <div style={{ marginBottom: 14 }}>
+    <div style={{ marginBottom: 12, paddingLeft: 40 }}>
       <button
         type="button"
+        className="ds-thinking-pill"
         aria-expanded={expanded || reveal}
         aria-label={[t("chat.processDetails"), ...parts, ...(cacheMissText ? [cacheMissText] : [])].join(" · ")}
         onClick={() => setExpanded((v) => !v)}
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          width: "auto",
-          maxWidth: "100%",
-          minHeight: 24,
-          padding: "2px 0",
-          border: "none",
-          background: "transparent",
-          color: "var(--text-muted)",
-          cursor: "pointer",
-          fontSize: 12,
-          textAlign: "left",
+          fontSize: 12.5,
+          padding: "5px 12px",
         }}
         title={expanded ? t("chat.collapseProcess") : t("chat.expandProcess")}
       >
@@ -293,7 +283,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
         </span>
       </button>
       {(expanded || reveal) && (
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: "2px solid var(--border)" }}>
           {children}
         </div>
       )}
@@ -934,6 +924,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const chatInputElement = (
     <ChatInput
       ref={chatInputRef}
+      centered={isEmptyNew}
       onSend={handleSend}
       onAbort={handleAbort}
       onSideChat={onSideSession && !isHiddenRelation(session?.relation) ? askInSideChat : undefined}
@@ -1094,7 +1085,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           style={{ visibility: pendingScrollRestore ? "hidden" : undefined }}
         >
           <div style={{ minWidth: 0, padding: `0 ${CHAT_COLUMN_PADDING}px` }}>
-            <div ref={messageContentRef} style={{ width: "100%", minWidth: 0, maxWidth: "var(--chat-content-max-width, 820px)", margin: "0 auto" }}>
+            <div ref={messageContentRef} style={{ width: "100%", minWidth: 0, maxWidth: "var(--chat-content-max-width, 780px)", margin: "0 auto" }}>
             {(() => {
               let lastUserIdx = -1;
               for (let i = messages.length - 1; i >= 0; i--) {
@@ -1121,7 +1112,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 if (idx === lastUserIdx) { (lastUserMsgRef as { current: HTMLDivElement | null }).current = el; }
               };
 
-              const renderMessage = (idx: number, options: { attachRef?: boolean; keyPrefix?: string; messageOverride?: AgentMessage; showTimestamp?: boolean; writtenFiles?: WrittenFile[]; recoverTruncation?: boolean; turnDurationMs?: number; withNotices?: boolean } = {}): ReactNode => {
+              const renderMessage = (idx: number, options: { attachRef?: boolean; keyPrefix?: string; messageOverride?: AgentMessage; showTimestamp?: boolean; writtenFiles?: WrittenFile[]; recoverTruncation?: boolean; turnDurationMs?: number; withNotices?: boolean; hideAvatar?: boolean } = {}): ReactNode => {
                 const msg = options.messageOverride ?? messages[idx];
                 if (msg.role === "custom" && msg.customType === SIDE_BOUNDARY_MESSAGE_TYPE) return <SideChatDivider key="side-chat-divider" />;
                 if (isHiddenCustomMessage(msg)) return null;
@@ -1171,6 +1162,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     sessionId={session?.id ?? sessionIdRef.current ?? undefined}
                     writtenFiles={options.writtenFiles}
                     turnDurationMs={options.turnDurationMs}
+                    hideAvatar={options.hideAvatar}
                     onCompact={options.recoverTruncation ? handleCompact : undefined}
                     isCompacting={options.recoverTruncation ? isCompacting : undefined}
                     compactError={options.recoverTruncation ? compactError : undefined}
@@ -1233,6 +1225,19 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 const finalViews = getFinalAnswerViews(finalAnswerViewCache, messages[finalAssistantIdx] as AssistantMessage);
                 const finalAnswerMessage = finalViews.answer;
 
+                // DeepSeek R1 UX: when a turn's only process detail is the final
+                // assistant message's own thinking block(s) (no tool calls or earlier
+                // steps), keep them inline right above the answer under the single
+                // DeepSeek avatar instead of hiding them inside ProcessDetailsGroup.
+                const finalMsgRaw = messages[finalAssistantIdx] as AssistantMessage;
+                const finalProcessBlocks = getDisplayableAssistantBlocks(finalViews.process);
+                const inlineFinalThinkingOnly = Boolean(
+                  finalAnswerMessage
+                  && finalAssistantIdx === userIdx + 1
+                  && finalProcessBlocks.length > 0
+                  && finalProcessBlocks.every((block) => block.type === "thinking"),
+                );
+
                 const processViews: ReactNode[] = [];
                 // processViews also holds the notice lines of steps that show nothing else.
                 let processMessageCount = 0;
@@ -1240,6 +1245,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 let processRefIdx: number | undefined;
                 let revealProcess = false;
 
+                if (!inlineFinalThinkingOnly) {
                 for (let processIdx = userIdx + 1; processIdx <= finalAssistantIdx; processIdx++) {
                   const processMessage = messages[processIdx];
                   if (processMessage.role === "custom") {
@@ -1247,7 +1253,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     if (isHiddenCustomMessage(processMessage)) continue;
                     revealProcess ||= Boolean(pendingSearchScroll && pendingSearchScroll.entryId === entryIds[processIdx]);
                     processMessageCount += 1;
-                    processViews.push(renderMessage(processIdx, { attachRef: false, keyPrefix: "process" }));
+                    processViews.push(renderMessage(processIdx, { attachRef: false, keyPrefix: "process", hideAvatar: true }));
                     continue;
                   }
                   if (processMessage.role !== "assistant") continue;
@@ -1270,7 +1276,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     messageOverride: message,
                     showTimestamp: false,
                     withNotices,
+                    hideAvatar: true,
                   }));
+                }
                 }
 
                 // Only notice lines, from steps that show nothing else: no fold for them.
@@ -1310,7 +1318,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   }
                   const writtenFiles = keepWrittenFiles(finalViews, extractTurnWrittenFiles(turnContent, toolResultsMap, messageCwd));
                   rendered.push(renderMessage(finalAssistantIdx, {
-                    messageOverride: finalAnswerMessage,
+                    messageOverride: inlineFinalThinkingOnly ? finalMsgRaw : finalAnswerMessage,
                     writtenFiles,
                     // Without process details the turn's time goes under the answer.
                     turnDurationMs: processViews.length === 0 ? turnDurationMs : undefined,
@@ -1437,31 +1445,32 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             </button>
           </div>
         )}
-        {/* The brand (the logo, "Pi Web" and its versions line), then the
-            project/worktree row right above the composer, all on the
-            composer's left edge (.new-session-brand, .new-session-meta and
-            .new-session-context in app/globals.css; the side padding and
-            width are inline here). */}
+        {/* DeepSeek-style centered empty-state hero: deep-ocean-blue brand mark + greeting
+            directly above the floating composer, with project/worktree & version pill below. */}
         {isEmptyNew && (
-          <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
-            <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 820px)" }}>
-              <div className="new-session-brand">
-                <Image src="/icons/apple-touch-icon.png" width={40} height={40} alt="" priority className="new-session-logo" />
-                <div className="new-session-brand-text">
-                  <span className="new-session-brand-name">Pi Web</span>
-                  <span className="new-session-meta">
-                    <span>web v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0"}</span>
-                    <NewSessionUpdateLink label={(version) => t("appUpdate.releaseNotes", { version })} />
-                    <span aria-hidden="true">·</span>
-                    <span className="new-session-meta-pi">pi v{process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0"}</span>
-                  </span>
-                </div>
+          <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: 16 }}>
+            <div className="new-session-hero-inner" style={{ maxWidth: "min(760px, var(--chat-content-max-width, 780px))" }}>
+              <div className="new-session-brand ds-hero-brand">
+                <DeepSeekBrandIcon size={40} variant="hero" className="new-session-logo" />
+                <h1 className="ds-hero-greeting">{t("chat.heroGreeting")}</h1>
               </div>
-              {newSessionContextBar}
             </div>
           </div>
         )}
         {chatInputElement}
+        {isEmptyNew && (
+          <div className="ds-hero-subbar" style={{ paddingLeft: 16, paddingRight: 16 }}>
+            <div className="ds-hero-subbar-inner" style={{ maxWidth: "min(760px, var(--chat-content-max-width, 780px))" }}>
+              {newSessionContextBar}
+              <span className="ds-hero-version-pill">
+                <span>web v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0"}</span>
+                <NewSessionUpdateLink label={(version) => t("appUpdate.releaseNotes", { version })} />
+                <span aria-hidden="true">·</span>
+                <span className="new-session-meta-pi">pi v{process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0"}</span>
+              </span>
+            </div>
+          </div>
+        )}
         <ExtensionStatusBar
           statuses={extensionStatuses}
           widgets={extensionWidgets}
@@ -1469,7 +1478,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           commandsDisabled={sessionBusy}
         />
       </div>
-      {isEmptyNew && <div className="min-h-0 flex-1" />}
+      {isEmptyNew && <div className="ds-empty-spacer-bottom" />}
       {forkPickerOpen && (
         <DirectoryPicker
           busy={forkPickerBusy}

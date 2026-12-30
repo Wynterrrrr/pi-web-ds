@@ -290,6 +290,8 @@ export function AppShell() {
     if (!rightPanelOpen || isMobile) setRightPanelExpanded(false);
   }, [rightPanelOpen, isMobile]);
   const [mobileToolbarMoreOpen, setMobileToolbarMoreOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const moreControlsLabel = mobileToolbarMoreOpen ? translate("chat.close") : translate("chat.moreControls");
   const [mobileSidebarReady, setMobileSidebarReady] = useState(false);
   const sidebarWidthRef = useRef(SIDEBAR_DEFAULT_WIDTH);
@@ -546,7 +548,27 @@ export function AppShell() {
 
   useEffect(() => {
     setMobileToolbarMoreOpen(false);
+    setWorkspaceMenuOpen(false);
   }, [isMobile, isNarrowMobile, selectedSession?.id, newSessionDraftId]);
+
+  useEffect(() => {
+    if (!workspaceMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (workspaceMenuRef.current && event.composedPath().includes(workspaceMenuRef.current)) return;
+      setWorkspaceMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setWorkspaceMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [workspaceMenuOpen]);
 
   useEffect(() => {
     if (!activeTopPanel || !topBarRef.current) return;
@@ -1797,7 +1819,7 @@ export function AppShell() {
         onRunningSessionIdsChange={handleRunningSessionIdsChange}
         onSessionsChange={handleSessionsChange}
       />
-      <div style={{ padding: "8px", flexShrink: 0, display: "flex", justifyContent: "space-between", gap: 4 }}>
+      <div className="ds-sidebar-footer">
         {([
           ["models", translate("common.models")],
           ["skills", translate("common.skills")],
@@ -1807,18 +1829,11 @@ export function AppShell() {
             <button
               key={section}
               type="button"
+              className="ds-sidebar-footer-btn"
               onClick={() => openSettingsSection(section)}
               disabled={disabled}
               title={disabled ? translate("settings.projectRequired") : label}
               aria-label={label}
-              style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                height: 32, padding: 0, background: "none", border: "none",
-                borderRadius: 9, color: "var(--text-muted)", cursor: disabled ? "default" : "pointer",
-                fontSize: 12, opacity: disabled ? 0.35 : 1,
-              }}
-              onMouseEnter={(event) => { if (!disabled) { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; } }}
-              onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
             >
               <SettingsSectionIcon section={section} size={14} strokeWidth={2} />
               <span>{label}</span>
@@ -1827,20 +1842,13 @@ export function AppShell() {
         })}
         <button
           type="button"
+          className="ds-sidebar-footer-btn"
           onClick={() => {
             setSettingsOpenAtHome(true);
             setSettingsSection(getLastSettingsSection(projectTrustCwd));
           }}
           title={translate("common.settings")}
           aria-label={translate("common.settings")}
-          style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            height: 32, padding: 0, background: "none", border: "none",
-            borderRadius: 9, color: "var(--text-muted)", cursor: "pointer",
-            fontSize: 12,
-          }}
-          onMouseEnter={(event) => { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; }}
-          onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
         >
           <SettingsSectionIcon section="general" size={14} strokeWidth={2} />
           <span>{translate("common.settings")}</span>
@@ -2515,32 +2523,49 @@ export function AppShell() {
 
       {/* Center: chat */}
       <div inert={rightPanelFullWidth} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
-        {/* Top bar with sidebar toggle */}
-        <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg-panel)" }}>
-        <div style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: "1px solid var(--border)", height: "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
-          <button
-            onClick={handleSidebarToggle}
-             title={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
-             aria-label={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
-              background: "none", border: "none", borderRight: "1px solid var(--border)",
-              color: "var(--text-muted)", cursor: "pointer", flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
-          >
-            {sidebarOpen ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
+        {/* Minimalist DeepSeek-style transparent top bar */}
+        <div ref={topBarRef} className="ds-topbar">
+        <div className={isMobile ? undefined : "ds-topbar-row"} style={isMobile ? { display: "flex", alignItems: "center", position: "relative", borderBottom: "1px solid color-mix(in srgb, var(--border) 60%, transparent)", height: "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)", background: "var(--bg)" } : undefined}>
+          <div className={isMobile ? undefined : "ds-topbar-left"} style={isMobile ? { display: "flex", alignItems: "center", flexShrink: 0 } : undefined}>
+            <button
+              type="button"
+              className={isMobile ? undefined : "ds-topbar-icon-btn"}
+              onClick={handleSidebarToggle}
+              title={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
+              aria-label={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
+              style={isMobile ? {
+                display: "flex", alignItems: "center", justifyContent: "center",
+                width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
+                background: "none", border: "none",
+                color: "var(--text-muted)", cursor: "pointer", flexShrink: 0,
+              } : undefined}
+            >
+              {sidebarOpen ? (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="9" y1="3" x2="9" y2="21" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="9" y1="3" x2="9" y2="21" />
+                </svg>
+              )}
+            </button>
+            {!isMobile && !sidebarOpen && (
+              <button
+                type="button"
+                className="ds-topbar-icon-btn"
+                onClick={() => { sidebarControlRef.current?.startNewSession(); }}
+                title={translate("sidebar.new")}
+                aria-label={translate("sidebar.new")}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12a8 8 0 0 1-8 8H5.5a2 2 0 0 1-1.4-3.4A8 8 0 1 1 21 12Z" />
+                  <path d="M12 8.5v7M8.5 12h7" />
+                </svg>
+              </button>
             )}
-          </button>
+            {!isMobile && renderProjectTrustWarning(false)}
+          </div>
           {isMobile && (
             <div
               ref={mobileToolbarRef}
@@ -2570,7 +2595,7 @@ export function AppShell() {
                     display: "flex", alignItems: "center", justifyContent: "center",
                     width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
                     background: mobileToolbarMoreOpen ? "var(--bg-selected)" : "none",
-                    border: "none", borderRight: "1px solid var(--border)",
+                    border: "none",
                     color: mobileToolbarMoreOpen ? "var(--text)" : "var(--text-muted)",
                     cursor: "pointer", flexShrink: 0,
                   }}
@@ -2601,12 +2626,10 @@ export function AppShell() {
                     top: 0,
                     right: 0,
                     bottom: 0,
-                    // Right of the Agents and More buttons, which stay in place.
                     left: `calc(2 * ${TOP_BAR_ICON_BUTTON_SIZE})`,
                     zIndex: 20,
                     display: "flex",
                     alignItems: "stretch",
-                    // More buttons than a 320px phone fits (the Debug button made seven): scroll, never clip.
                     overflowX: "auto",
                     overflowY: "hidden",
                     scrollbarWidth: "none",
@@ -2623,13 +2646,185 @@ export function AppShell() {
           )}
           {!isMobile && (
             <>
-              {renderProjectTrustWarning(false)}
-              {renderChatToolbarActions(false)}
-              {renderDebugButton(false)}
-              {renderSessionStatsButton(false)}
+              <div className="ds-topbar-title">
+                {selectedSession ? (selectedSession.name || selectedSession.firstMessage?.slice(0, 80) || "") : ""}
+              </div>
+              <div className="ds-topbar-right">
+                {showChat && sessionHasBranches && (
+                  <BranchNavigator
+                    tree={branchTree}
+                    activeLeafId={branchActiveLeafId}
+                    onLeafChange={handleBranchLeafChange}
+                    locked={branchSwitchLocked}
+                    inline
+                    compact
+                    containerRef={topBarRef}
+                    open={activeTopPanel === "branches"}
+                    onToggle={() => toggleTopPanel("branches")}
+                    hasSession
+                  />
+                )}
+                {showChat && agentsBadge && agentsBadge.count > 0 && (
+                  <button
+                    ref={agentsButtonRef}
+                    type="button"
+                    className={`ds-topbar-icon-btn${activeTopPanel === "agents" ? " is-active" : ""}`}
+                    onClick={() => toggleTopPanel("agents")}
+                    title={agentsButtonLabel}
+                    aria-label={agentsButtonLabel}
+                    aria-pressed={activeTopPanel === "agents"}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="5" y="7" width="14" height="11" rx="2" /><path d="M9 11h.01M15 11h.01M9 15h6M12 7V4M10 4h4" />
+                    </svg>
+                    {renderAgentsBadge(agentsBadge, false)}
+                  </button>
+                )}
+                {showChat && (sessionStats || contextUsage) && (
+                  <button
+                    type="button"
+                    className={`ds-topbar-icon-btn${activeTopPanel === "session" ? " is-active" : ""}`}
+                    onClick={() => toggleTopPanel("session")}
+                    title={translate("session.title")}
+                    aria-label={translate("session.title")}
+                    aria-pressed={activeTopPanel === "session"}
+                    style={{ fontVariantNumeric: "tabular-nums", fontSize: 11.5 }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v4l2.5 2.5" />
+                    </svg>
+                    {contextUsage?.contextWindow && contextUsage.percent !== null && (
+                      <span style={{ color: contextUsage.percent > 90 ? "var(--danger)" : contextUsage.percent > 70 ? "var(--warning)" : undefined }}>
+                        {contextUsage.percent.toFixed(0)}%
+                      </span>
+                    )}
+                  </button>
+                )}
+                {showChat && (
+                  <div ref={workspaceMenuRef} style={{ position: "relative" }}>
+                    <button
+                      ref={debugButtonRef}
+                      type="button"
+                      className={`ds-topbar-icon-btn${workspaceMenuOpen || activeTopPanel === "system" || activeTopPanel === "tools" || activeTopPanel === "debug" ? " is-active" : ""}`}
+                      onClick={() => setWorkspaceMenuOpen((open) => !open)}
+                      title={translate("chat.workspaceTools")}
+                      aria-label={translate("chat.workspaceTools")}
+                      aria-expanded={workspaceMenuOpen}
+                      aria-haspopup="menu"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7m0-18H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7m0-18v18" opacity="0" />
+                        <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+                        <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                        <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+                      </svg>
+                    </button>
+                    {workspaceMenuOpen && (
+                      <div role="menu" className="ds-workspace-popover motion-open-down">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ds-workspace-popover-item"
+                          disabled={!selectedSession}
+                          onClick={() => { setWorkspaceMenuOpen(false); handleViewFullHistory(); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" />
+                          </svg>
+                          <span>{translate("history.full")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ds-workspace-popover-item"
+                          disabled={!selectedSession || selectedSession.transient || autoNameStatus.kind === "naming"}
+                          onClick={() => { setWorkspaceMenuOpen(false); void handleAutoName(); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="m15 4 5 5L7 22l-5-5Z" /><path d="m14 5 5 5" />
+                          </svg>
+                          <span>{translate("title.generate")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`ds-workspace-popover-item${activeTopPanel === "agents" ? " is-active" : ""}`}
+                          disabled={!activeSessionFamily}
+                          onClick={() => { setWorkspaceMenuOpen(false); toggleTopPanel("agents"); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="5" y="7" width="14" height="11" rx="2" /><path d="M9 11h.01M15 11h.01M9 15h6M12 7V4M10 4h4" />
+                          </svg>
+                          <span>{translate("agentSwitcher.title")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`ds-workspace-popover-item${activeTopPanel === "system" ? " is-active" : ""}`}
+                          onClick={() => { setWorkspaceMenuOpen(false); handleSystemInfoToggle("system"); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" />
+                          </svg>
+                          <span>{translate("system.prompt")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`ds-workspace-popover-item${activeTopPanel === "tools" ? " is-active" : ""}`}
+                          onClick={() => { setWorkspaceMenuOpen(false); handleSystemInfoToggle("tools"); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
+                          </svg>
+                          <span>{translate("tools.title")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`ds-workspace-popover-item${activeTopPanel === "debug" ? " is-active" : ""}`}
+                          onClick={() => { setWorkspaceMenuOpen(false); toggleTopPanel("debug"); }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1v-1a3 3 0 0 1 6 0v1" />
+                            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9" />
+                          </svg>
+                          <span>{translate("debug.title")}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {activeCwd && (
+                  <button
+                    type="button"
+                    className="ds-topbar-icon-btn"
+                    onClick={() => handleOpenTerminal(activeCwd)}
+                    title={translate("terminal.open")}
+                    aria-label={translate("terminal.open")}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`ds-topbar-icon-btn${rightPanelOpen ? " is-active" : ""}`}
+                  onClick={handleRightPanelToggle}
+                  aria-controls="file-panel"
+                  aria-expanded={rightPanelOpen}
+                  title={rightPanelOpen ? translate("files.hidePanel") : translate("files.showPanel")}
+                  aria-label={rightPanelOpen ? translate("files.hidePanel") : translate("files.showPanel")}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="15" y1="3" x2="15" y2="21" />
+                  </svg>
+                </button>
+              </div>
             </>
           )}
-          {!isMobile && renderMainFileToggle(false)}
           {isMobile && sessionHasBranches && (
             <BranchNavigator
               tree={branchTree}

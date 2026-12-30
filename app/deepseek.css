@@ -1,0 +1,814 @@
+/* DeepSeek Web visual & layout layer (Light + Dark themes) */
+
+/* ============================================================================
+   1. Minimalist Top Bar (Header)
+   ============================================================================ */
+.ds-topbar {
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
+.ds-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  gap: 8px;
+  height: calc(var(--top-bar-height) + env(safe-area-inset-top) + 8px);
+  padding: env(safe-area-inset-top) 12px 0;
+  background: var(--bg);
+}
+
+.ds-topbar-left,
+.ds-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ds-topbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ds-topbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+}
+
+.ds-topbar-icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.ds-topbar-icon-btn.is-active {
+  background: var(--bg-selected);
+  color: var(--accent);
+}
+
+.ds-topbar-icon-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ds-topbar-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ds-workspace-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 520;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: var(--bg);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.dark .ds-workspace-popover {
+  background: #2e3036;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.ds-workspace-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ds-workspace-popover-item:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.ds-workspace-popover-item.is-active {
+  background: var(--bg-selected);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.ds-workspace-popover-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   2. Left Sidebar (DeepSeek Pill New Chat + Rounded Session List)
+   ============================================================================ */
+.sidebar-container {
+  border-right-color: color-mix(in srgb, var(--border) 62%, transparent) !important;
+}
+
+.session-sidebar .sidebar-header {
+  height: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 4px;
+  padding: 12px 12px 10px;
+  border-bottom: none;
+}
+
+/* Brand mark on row 1 left */
+.session-sidebar .sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.session-sidebar .sidebar-brand::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: center / contain no-repeat url("/icons/deepseek-whale.svg");
+}
+
+.session-sidebar .sidebar-brand:hover {
+  background: var(--bg-hover);
+}
+
+/* Tabs layout row 1: segmented pill strip */
+.session-sidebar .sidebar-tabs-list {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-hover) 70%, transparent);
+}
+
+.session-sidebar .sidebar-tab {
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.session-sidebar .sidebar-tab.is-selected {
+  border-top: none;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* Icon toggles on row 1 right (Search + Sort by date) */
+.session-sidebar .sidebar-search-toggle {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.session-sidebar .sidebar-search-toggle.is-active {
+  border-top: none;
+  background: var(--bg-selected);
+  color: var(--accent);
+}
+
+.session-sidebar .sidebar-list-mode-toggle {
+  border-left: none;
+}
+
+/* DeepSeek iconic full-width pill "New chat / 开启新对话" button on row 2 */
+.session-sidebar .sidebar-new-button {
+  order: 10;
+  flex: 1 0 100%;
+  width: 100%;
+  height: 38px;
+  margin-left: 0;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ds-new-chat-bg, var(--bg-selected));
+  color: var(--ds-new-chat-text, var(--accent));
+  font-size: 13.5px;
+  font-weight: 600;
+  gap: 7px;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(77, 107, 254, 0.06);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.session-sidebar .sidebar-new-button:not(:disabled):hover {
+  background: var(--ds-new-chat-hover-bg, var(--bg-selected));
+  color: var(--ds-new-chat-text, var(--accent));
+}
+
+.session-sidebar .sidebar-new-button:disabled {
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  opacity: 0.65;
+  box-shadow: none;
+}
+
+/* Never hide the New button label inside our two-row header */
+.session-sidebar .sidebar-header[data-fit="1"] .sidebar-new-button,
+.session-sidebar .sidebar-header[data-fit="2"] .sidebar-new-button {
+  width: 100%;
+  padding: 0 16px;
+}
+
+.session-sidebar .sidebar-header[data-fit="1"] .sidebar-new-label,
+.session-sidebar .sidebar-header[data-fit="2"] .sidebar-new-label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: nowrap;
+}
+
+/* Soft rounded session rows like DeepSeek history list */
+.session-tree-session {
+  border-radius: 10px;
+  padding: 0 8px 0 14px;
+}
+
+.session-tree-session.is-selected:not(.is-confirming)::before {
+  display: none;
+}
+
+.session-tree-title {
+  font-size: 13px;
+}
+
+.session-tree-group {
+  border-radius: 8px;
+}
+
+.session-tree-group-toggle {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.01em;
+}
+
+.session-tree-group.is-current .session-tree-group-toggle {
+  color: var(--text-muted);
+}
+
+.session-sidebar.is-files-below .sidebar-files-panel {
+  border-top-color: color-mix(in srgb, var(--border) 62%, transparent);
+}
+
+.sidebar-search-input {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: var(--bg);
+}
+
+.ds-sidebar-footer {
+  padding: 8px 10px 10px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.ds-sidebar-footer-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ds-sidebar-footer-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.ds-sidebar-footer-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* ============================================================================
+   3. Empty New Session Hero (DeepSeek Welcome Screen)
+   ============================================================================ */
+.ds-empty-spacer-top {
+  flex: 0.85 1 0;
+  min-height: 16px;
+}
+
+.ds-empty-spacer-bottom {
+  flex: 1.15 1 0;
+  min-height: 24px;
+}
+
+.new-session-hero {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.new-session-hero-inner {
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.new-session-brand.ds-hero-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.ds-hero-greeting {
+  margin: 0;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.ds-hero-subbar {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.ds-hero-subbar-inner {
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.ds-hero-subbar .new-session-context {
+  margin: 0;
+  min-height: 24px;
+}
+
+.ds-hero-subbar .project-picker.is-inline {
+  font-size: 11.5px;
+}
+
+.ds-hero-subbar .project-picker.is-inline .project-picker-button {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-hover) 55%, transparent);
+}
+
+.ds-hero-subbar .project-picker.is-inline .project-picker-button:hover {
+  background: var(--bg-hover);
+}
+
+.ds-hero-version-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-hover) 45%, transparent);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .new-session-hero {
+    margin-bottom: 18px;
+  }
+
+  .new-session-brand.ds-hero-brand {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ds-hero-greeting {
+    font-size: 20px;
+  }
+}
+
+/* ============================================================================
+   4. DeepSeek Rounded Composer Card & Pills
+   ============================================================================ */
+.ds-composer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  background: var(--ds-composer-bg, var(--bg));
+  border: 1px solid var(--ds-composer-border, var(--border));
+  border-radius: 24px;
+  padding: 14px 16px 11px;
+  box-shadow: var(--ds-composer-shadow, 0 2px 12px rgba(0, 0, 0, 0.06));
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.ds-composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--ds-composer-border, var(--border)));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent),
+    var(--ds-composer-shadow, 0 2px 12px rgba(0, 0, 0, 0.06));
+}
+
+.ds-composer-card.is-bash {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.ds-composer-card.is-streaming {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--ds-composer-border, var(--border)));
+}
+
+.ds-composer-textarea {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--text);
+  font-size: var(--chat-content-font-size, 15px);
+  line-height: 1.6;
+  font-family: inherit;
+  min-height: 32px;
+  overflow: auto;
+  padding: 0 2px;
+}
+
+.ds-composer-textarea::placeholder {
+  color: var(--text-dim);
+}
+
+.ds-composer-card .chat-input-controls,
+.ds-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-composer-pills-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ds-composer-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* DeepSeek "DeepThink / 深度思考" capsule */
+.ds-deepthink-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.ds-deepthink-pill:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.ds-deepthink-pill.is-active {
+  background: var(--ds-pill-active-bg, color-mix(in srgb, var(--accent) 14%, transparent));
+  border-color: var(--ds-pill-active-border, var(--accent));
+  color: var(--ds-pill-active-text, var(--accent));
+  font-weight: 500;
+}
+
+.ds-deepthink-pill.is-active:hover {
+  background: color-mix(in srgb, var(--ds-pill-active-bg, var(--bg-selected)) 85%, var(--accent) 15%);
+}
+
+.ds-deepthink-level {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+/* Compact secondary pill in composer (model, tools, compact) */
+.ds-composer-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ds-composer-pill:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.ds-composer-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ModelSelector toolbar button styled as sleek DeepSeek capsule */
+.ds-composer-card .model-selector.is-toolbar > button {
+  height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent) !important;
+  background: transparent;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ds-composer-card .model-selector.is-toolbar > button:hover:not(:disabled) {
+  background: var(--bg-hover) !important;
+  color: var(--text) !important;
+}
+
+.ds-composer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ds-composer-icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* Circular DeepSeek Send & Stop buttons */
+.ds-send-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+}
+
+.ds-send-circle-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.ds-send-circle-btn:disabled {
+  background: color-mix(in srgb, var(--accent) 28%, var(--bg-hover));
+  color: color-mix(in srgb, var(--accent-contrast) 75%, var(--text-dim));
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ds-stop-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: background-color 0.15s ease;
+}
+
+.ds-stop-circle-btn:hover {
+  background: var(--accent-hover);
+}
+
+@media (max-width: 640px) {
+  .ds-composer-card {
+    border-radius: 20px;
+    padding: 10px 12px 9px;
+    gap: 8px;
+  }
+
+  .ds-deepthink-pill {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .ds-composer-card .model-selector.is-toolbar > button {
+    height: 34px !important;
+    padding: 0 9px !important;
+  }
+}
+
+/* ============================================================================
+   5. Chat Message Stream (User Bubble, Assistant Avatar, Thinking R1, Tools)
+   ============================================================================ */
+.ds-assistant-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.ds-assistant-avatar {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ds-assistant-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .ds-assistant-row {
+    gap: 8px;
+  }
+}
+
+/* DeepSeek R1 Thinking Block */
+.ds-thinking-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  width: 100%;
+  margin: 2px 0 6px;
+}
+
+.ds-thinking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ds-thinking-pill-bg, var(--bg-panel));
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ds-thinking-pill:hover {
+  background: var(--ds-thinking-pill-hover-bg, var(--bg-hover));
+  color: var(--text);
+}
+
+.ds-thinking-pill-preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 12.5px;
+}
+
+.ds-thinking-pill-duration {
+  flex-shrink: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-thinking-pulse {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* Expanded thinking body: 2px vertical guide bar + 14px indent + 13.5px muted text */
+.ds-thinking-content {
+  width: 100%;
+  margin-top: 8px;
+  margin-left: 6px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: calc(13.5px + var(--chat-font-size-offset, 0px));
+  line-height: 1.7;
+}
+
+/* Subtle refined tool call card */
+.ds-tool-card {
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 12.5px;
+  background: var(--tool-bg);
+}
+
+/* Code blocks: clean DeepSeek surface */
+.markdown-code-block pre {
+  background-color: var(--ds-code-bg, var(--tool-bg)) !important;
+}
